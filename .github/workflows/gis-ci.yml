@@ -1,0 +1,53 @@
+name: GIS Exam CI
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system fonts and GDAL/PROJ libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-noto-cjk \
+            libgdal-dev \
+            gdal-bin
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest
+        run: |
+          PYTHONPATH=. pytest -v
+
+      - name: Generate exam outputs
+        run: |
+          PYTHONPATH=. python scripts/generate_exam_outputs.py --output-dir output --student 2413100114冯宇浩
+
+      - name: Upload exam artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gis-exam-2413100114
+          path: |
+            output/1.省份 GDP 分级.png
+            output/2.广东五级河流.png
+            output/3.校园平面图.png
+            output/4.广东高程影像.png
+            output/2413100114冯宇浩-考试卷.docx
