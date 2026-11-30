@@ -221,7 +221,7 @@ def _assign_building_names(buildings: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     for r, c in zip(row_ind, col_ind):
         assigned[r] = CAMPUS_BUILDING_TARGETS[c][0]
 
-    result = buildings.copy()
+    result = buildings.drop(columns=[c for c in ("name", "name_1", "Name") if c in buildings.columns]).copy()
     result["Name"] = assigned
     return result
 
