@@ -35,7 +35,11 @@ jobs:
 
       - name: Run pytest
         run: |
-          PYTHONPATH=. pytest -v
+          set -o pipefail
+          if ! PYTHONPATH=. pytest -v --tb=short 2>&1 | tee pytest.log; then
+            echo "::error::$(tail -n 25 pytest.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Generate exam outputs
         run: |

@@ -271,9 +271,8 @@ def generate_case3_campus_map(output_dir: Path) -> tuple[Path, Path]:
     buildings.to_file(labeled_shp, encoding="utf-8")
 
     base_track = _detect_track_base_polygon(img)
-    base_ring = LineString(base_track.exterior.coords)
     # 1 base contour + 3 parallel copied tracks spaced 2.2 m apart
-    track_lines = [base_ring.offset_curve(i * 2.2) for i in range(4)]
+    track_lines = [LineString(base_track.buffer(i * 2.2, resolution=32).exterior.coords) for i in range(4)]
     track_gdf = gpd.GeoDataFrame(
         {"track_id": [0, 1, 2, 3], "offset_m": [0.0, 2.2, 4.4, 6.6]},
         geometry=track_lines,
@@ -351,12 +350,13 @@ def generate_case4_dem_map(output_dir: Path, student_label: str = "2413100114冯
 
     gd = gpd.read_file(gd_path, encoding="utf-8")
     with rasterio.open(dem_path) as src:
-        if gd.crs != src.crs:
+        if src.crs is not None and gd.crs != src.crs:
             gd = gd.to_crs(src.crs)
-        out_image, out_transform = mask(src, gd.geometry, crop=True, nodata=src.nodata)
+        out_image, out_transform = mask(src, gd.geometry, crop=True, filled=False)
         nodata = src.nodata
 
-    elev = out_image[0].astype(float)
+    band = out_image[0]
+    elev = np.where(np.ma.getmaskarray(band), np.nan, np.asarray(band.data, dtype=float))
     if nodata is not None:
         elev = np.where(elev == nodata, np.nan, elev)
     # Also mask extreme sentinel values if nodata was unset
