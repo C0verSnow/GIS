@@ -12,7 +12,6 @@ Replaces ArcMap desktop workflows using open-source Python GIS libraries:
 from __future__ import annotations
 
 import argparse
-from datetime import date
 from pathlib import Path
 
 import geopandas as gpd
@@ -37,6 +36,7 @@ from shapely.ops import unary_union
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_ROOT = REPO_ROOT / "1" / "24水生态"
+DEFAULT_MAP_DATE = "2026年12月7日"
 
 # Expected building centroids (x, y) in 校园平面图节选.jpg pixel coordinates (637 x 550, y negative downward)
 CAMPUS_BUILDING_TARGETS: list[tuple[str, float, float]] = [
@@ -343,7 +343,11 @@ def _draw_scale_bar(ax, bounds: tuple[float, float, float, float], crs) -> None:
     ax.text(x1, y0 + h * 1.6, f"{bar_km} 千米", ha="center", va="bottom", fontsize=9)
 
 
-def generate_case4_dem_map(output_dir: Path, student_label: str = "2413100114冯宇浩") -> Path:
+def generate_case4_dem_map(
+    output_dir: Path,
+    student_label: str = "2413100114冯宇浩",
+    map_date: str = DEFAULT_MAP_DATE,
+) -> Path:
     """Case 4: Clip China DEM by Guangdong.shp, recolor, and add full cartographic elements."""
     gd_path = DATA_ROOT / "案例4" / "广东省.shp"
     dem_path = DATA_ROOT / "案例4" / "中国高程影像.tif"
@@ -370,7 +374,7 @@ def generate_case4_dem_map(output_dir: Path, student_label: str = "2413100114冯
     right = left + cols * out_transform.a
     bottom = top + rows * out_transform.e
 
-    fig, ax = plt.subplots(figsize=(10, 12), dpi=200)
+    fig, ax = plt.subplots(figsize=(10, 10), dpi=200)
     im = ax.imshow(
         elev,
         extent=(left, right, bottom, top),
@@ -380,14 +384,15 @@ def generate_case4_dem_map(output_dir: Path, student_label: str = "2413100114冯
     )
 
     pad_x = (right - left) * 0.12
-    pad_y = (top - bottom) * 0.28
+    pad_y_bottom = (top - bottom) * 0.36
+    pad_y_top = (top - bottom) * 0.24
     ax.set_xlim(left - pad_x, right + pad_x)
-    ax.set_ylim(bottom - pad_y, top + pad_y * 0.85)
+    ax.set_ylim(bottom - pad_y_bottom, top + pad_y_top)
 
     # Title
     ax.text(
         (left + right) / 2,
-        top + pad_y * 0.55,
+        top + pad_y_top * 0.62,
         "广东高程影像",
         ha="center",
         va="center",
@@ -397,7 +402,7 @@ def generate_case4_dem_map(output_dir: Path, student_label: str = "2413100114冯
 
     # North arrow
     nx = right - (right - left) * 0.05
-    ny = top + pad_y * 0.25
+    ny = top + pad_y_top * 0.28
     ax.annotate(
         "N",
         xy=(nx, ny + (top - bottom) * 0.12),
@@ -409,19 +414,21 @@ def generate_case4_dem_map(output_dir: Path, student_label: str = "2413100114冯
         fontweight="bold",
     )
 
-    # Colorbar legend
-    cax = fig.add_axes([0.16, 0.16, 0.03, 0.14])
+    # Use axes-relative inset_axes (matplotlib/matplotlib) instead of fig.add_axes:
+    # imshow enforces aspect='equal' which shrinks ax inside the figure, causing
+    # figure-coordinate colorbars to spill outside the neatline frame.
+    cax = ax.inset_axes([0.055, 0.045, 0.032, 0.155])
     cbar = fig.colorbar(im, cax=cax)
-    cbar.set_label("高程 (m)", fontsize=10)
-    cax.set_title("图例", fontsize=11, pad=8)
+    cbar.ax.tick_params(labelsize=9)
+    cbar.set_label("高程 (m)", fontsize=9.5, labelpad=6)
+    cax.set_title("图例", fontsize=10.5, loc="left", pad=6)
 
     # Scale bar, date, student ID & name
     _draw_scale_bar(ax, (left, bottom, right, top), gd.crs)
-    today_str = date.today().strftime("%Y年%m月%d日")
     ax.text(
         right - (right - left) * 0.05,
-        bottom - pad_y * 0.82,
-        f"制图日期：{today_str}    {student_label}",
+        bottom - pad_y_bottom * 0.78,
+        f"制图日期：{map_date}    {student_label}",
         ha="right",
         va="center",
         fontsize=10,
@@ -460,14 +467,18 @@ def build_exam_docx(image_paths: list[Path], output_dir: Path, student_label: st
     return docx_path
 
 
-def run_all(output_dir: Path, student_label: str = "2413100114冯宇浩") -> dict[str, Path]:
+def run_all(
+    output_dir: Path,
+    student_label: str = "2413100114冯宇浩",
+    map_date: str = DEFAULT_MAP_DATE,
+) -> dict[str, Path]:
     """Generate all 4 exam maps and the Word document into output_dir."""
     output_dir.mkdir(parents=True, exist_ok=True)
     configure_cjk_fonts()
     p1 = generate_case1_gdp_map(output_dir)
     p2 = generate_case2_rivers_map(output_dir)
     p3, labeled_shp = generate_case3_campus_map(output_dir)
-    p4 = generate_case4_dem_map(output_dir, student_label=student_label)
+    p4 = generate_case4_dem_map(output_dir, student_label=student_label, map_date=map_date)
     docx_path = build_exam_docx([p1, p2, p3, p4], output_dir, student_label=student_label)
     return {
         "case1": p1,
@@ -483,8 +494,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate GIS exam maps and Word document.")
     parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "output")
     parser.add_argument("--student", type=str, default="2413100114冯宇浩")
+    parser.add_argument("--date", type=str, default=DEFAULT_MAP_DATE)
     args = parser.parse_args()
-    results = run_all(args.output_dir, student_label=args.student)
+    results = run_all(args.output_dir, student_label=args.student, map_date=args.date)
     for k, v in results.items():
         print(f"{k}: {v}")
 
