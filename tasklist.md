@@ -18,8 +18,7 @@
 
 ## 想做：
 
-- [1796473150] 提交 `feature/issue-3` 分支并创建 PR，跑通远端 CI 后下载 `4.广东高程影像.png` 肉眼复核图例位置和日期。
-- [1796473150] 复核无误后重新整理 `tasklist.md`、合并 PR 并关闭 Issue #3。
+- [1796473385] 合并 PR #4（`https://github.com/C0verSnow/GIS/pull/4`）到 `main` 并关闭 Issue #3。
 
 ## 做完：
 
@@ -31,11 +30,12 @@
 - [1796473150] 读取 Issue #3 评论并查看问题图 `4.广东高程影像.png` 及参考卷，确认问题为案例 4 色带图例跑出底框且日期需指定为 `2026年12月7日`。
 - [1796473150] 在 GitHub 检索 GIS 制图布局项目（`SciTools/cartopy`、`raphaelquast/EOmaps`、`cnmetlab/cnmaps`、`ppinard/matplotlib-scalebar`），结合现有 `matplotlib/matplotlib` 依赖确定用 `ax.inset_axes` 原生方案修复，不新增多余依赖。
 - [1796473150] 在 `feature/issue-3` 分支修改 `scripts/generate_exam_outputs.py`、`tests/test_exam_outputs.py`、`.github/workflows/gis-ci.yml` 和 `README.md`。
+- [1796473385] 创建 PR #4（`https://github.com/C0verSnow/GIS/pull/4`），远端 CI（`https://github.com/C0verSnow/GIS/actions/runs/47519160665`）全部通过；下载并肉眼核对新生成的 `4.广东高程影像.png`，确认图例完全位于左下黑框内、排版美观不遮挡地理要素，且制图日期已显示为 `2026年12月7日`。
 
 ## 没做：
 
-- [1796473150] 尚未合并 PR 与关闭 Issue #3（等远端 CI 跑通并核对成图）。
+- [1796473385] 无（待合并 PR #4 与关闭 Issue #3）。
 
 ## 在做：
 
-- [1796473150] 静态检查改动、推送 `feature/issue-3` 并发起 PR 触发远端 CI。
+- [1796473385] 整理四象限 `tasklist.md`，等待最终 CI 全绿后合并 PR #4 并关闭 Issue #3。
