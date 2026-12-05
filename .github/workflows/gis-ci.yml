@@ -43,7 +43,7 @@ jobs:
 
       - name: Generate exam outputs
         run: |
-          PYTHONPATH=. python scripts/generate_exam_outputs.py --output-dir output --student 2413100114冯宇浩
+          PYTHONPATH=. python scripts/generate_exam_outputs.py --output-dir output --student 2413100114冯宇浩 --date 2026年12月7日
 
       - name: Upload exam artifacts
         uses: actions/upload-artifact@v4
